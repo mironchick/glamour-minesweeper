@@ -1,4 +1,4 @@
-/* ==========================================
+/* =========================================
    CSS Переменные для тем
    ========================================= */
 
@@ -34,6 +34,7 @@
     --stat-bg: rgba(255, 255, 255, 0.3);
     --achievement-locked: rgba(0, 0, 0, 0.2);
     --achievement-unlocked: rgba(255, 255, 255, 0.5);
+    --revealed-alpha: 1;
 }
 
 body.dark-theme {
@@ -68,6 +69,41 @@ body.dark-theme {
     --stat-bg: rgba(255, 255, 255, 0.08);
     --achievement-locked: rgba(0, 0, 0, 0.4);
     --achievement-unlocked: rgba(255, 20, 147, 0.3);
+}
+
+/* 🎄 НОВОГОДНЯЯ ТЕМА (переопределяет и светлую, и тёмную) */
+body.xmas {
+    --bg-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath d='M30 8v44M8 30h44M14 14l32 32M46 14l-32 32' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='2.5'/%3E%3C/svg%3E");
+    --bg-gradient: linear-gradient(135deg, #0b3d2e 0%, #14070f 100%);
+    --container-bg: #6b1d28;          /* тёмный приглушённый бордовый */
+    --container-border-light: #8a3a45; /* мягкий светлый бордюр */
+    --container-border-dark: #3d1018;  /* тёмный бордюр */
+    --header-bg: #5a1822;              /* приглушённая шапка */
+    --cell-bg: #1e5631;
+    --cell-bg-hover: #2a6b40;
+    --cell-bg-active: #357a4b;
+    --cell-bg-revealed: #123a22;
+    --cell-border-light: #3a7d4f;
+    --cell-border-dark: #0a2e15;
+    --cell-border-flat: #1e5631;
+    --grid-bg: #0a2e15;
+    --btn-bg: #1e5631;
+    --btn-bg-hover: #2a6b40;
+    --btn-bg-active: #ffd700;
+    --btn-text: #e8f5e9;
+    --btn-text-active: #0b3d2e;
+    --record-color: #ffd700;
+    --record-color-bold: #ffffff;
+    --modal-bg: linear-gradient(135deg, #b22234 0%, #0b3d2e 100%);
+    --modal-border: #ffd700;
+    --modal-title: #ffd700;
+    --modal-text: #e8f5e9;
+    --modal-hover-bg: rgba(255, 255, 255, 0.1);
+    --shadow-color: rgba(255, 215, 0, 0.35);
+    --shadow-hover: rgba(255, 215, 0, 0.55);
+    --stat-bg: rgba(255, 255, 255, 0.08);
+    --achievement-locked: rgba(0, 0, 0, 0.4);
+    --achievement-unlocked: rgba(255, 215, 0, 0.25);
 }
 
 * {
@@ -148,6 +184,10 @@ body {
     border-bottom: 2px solid #fff;
 }
 
+body.xmas .counter {
+    color: #ffd700;
+}
+
 /* Кнопка перезапуска */
 .reset-btn {
     width: 44px;
@@ -182,6 +222,8 @@ body {
     border-right: 4px solid var(--cell-border-light);
     border-bottom: 4px solid var(--cell-border-light);
     background-color: var(--grid-bg);
+    background-size: cover;
+    background-position: center;
     transition: border-color 0.3s ease, background-color 0.3s ease;
 }
 
@@ -216,6 +258,20 @@ body {
     background-color: var(--cell-bg-revealed);
     border: 1px solid var(--cell-border-flat);
     cursor: default;
+}
+
+/* 🖼️ Когда есть кастомный фон — открытые ячейки полупрозрачные, картинка просвечивает */
+.grid.has-bg .cell.revealed {
+    background-color: transparent;
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.grid.has-bg .cell.revealed[data-number] {
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px rgba(0,0,0,0.6);
+}
+
+.grid.has-bg .cell.mine {
+    background-color: rgba(255, 255, 255, 0.25);
 }
 
 .cell.flagged::after {
@@ -256,12 +312,23 @@ body.dark-theme .cell.revealed[data-number="6"] { color: #40e0d0; }
 body.dark-theme .cell.revealed[data-number="7"] { color: #f0f0f0; }
 body.dark-theme .cell.revealed[data-number="8"] { color: #c0c0c0; }
 
+/* Цвета цифр - новогодняя тема (яркая гирлянда) */
+body.xmas .cell.revealed[data-number="1"] { color: #87ceeb; }
+body.xmas .cell.revealed[data-number="2"] { color: #ffd700; }
+body.xmas .cell.revealed[data-number="3"] { color: #ff5252; }
+body.xmas .cell.revealed[data-number="4"] { color: #6495ed; }
+body.xmas .cell.revealed[data-number="5"] { color: #ff80ab; }
+body.xmas .cell.revealed[data-number="6"] { color: #e040fb; }
+body.xmas .cell.revealed[data-number="7"] { color: #ffab40; }
+body.xmas .cell.revealed[data-number="8"] { color: #e0e0e0; }
+
 .game-container.game-over .cell.mine {
     background-color: #ff99aa;
 }
 
-body.dark-theme .game-container.game-over .cell.mine {
-    background-color: #5a2a4f;
+body.dark-theme .game-container.game-over .cell.mine,
+body.xmas .game-container.game-over .cell.mine {
+    background-color: rgba(255, 255, 255, 0.2);
 }
 
 /* Переключатель сложности */
@@ -309,7 +376,7 @@ body.dark-theme .game-container.game-over .cell.mine {
     transform: translateY(1px);
 }
 
-/* Кнопки справа от поля (абсолютное позиционирование) */
+/* Кнопки справа от поля */
 .stats-btn {
     position: absolute;
     top: 12px;
@@ -354,6 +421,45 @@ body.dark-theme .game-container.game-over .cell.mine {
 .settings-btn:hover {
     transform: scale(1.1);
     background-color: var(--btn-bg-hover);
+}
+
+/* 🎄 Кнопка новогоднего вайба */
+.xmas-btn {
+    position: absolute;
+    top: 128px;
+    right: -60px;
+    width: 44px;
+    height: 44px;
+    background-color: var(--btn-bg);
+    border: none;
+    border-radius: 50%;
+    font-size: 22px;
+    cursor: pointer;
+    border-top: 3px solid var(--cell-border-light);
+    border-left: 3px solid var(--cell-border-light);
+    border-right: 3px solid var(--cell-border-dark);
+    border-bottom: 3px solid var(--cell-border-dark);
+    transition: transform 0.2s, background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.xmas-btn:hover {
+    transform: scale(1.1);
+    background-color: var(--btn-bg-hover);
+}
+
+.xmas-btn.active {
+    background-color: #ffd700;
+    border-top: 3px solid #b8860b;
+    border-left: 3px solid #b8860b;
+    border-right: 3px solid #fff8dc;
+    border-bottom: 3px solid #fff8dc;
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+    animation: glow 2s ease-in-out infinite;
+}
+
+@keyframes glow {
+    0%, 100% { box-shadow: 0 0 10px rgba(255, 215, 0, 0.6); }
+    50% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.95); }
 }
 
 .record-display {
@@ -434,6 +540,11 @@ body.dark-theme .game-container.game-over .cell.mine {
     background: linear-gradient(135deg, #ffb6c1 0%, #ff1493 100%);
 }
 
+body.xmas .win-content {
+    background: linear-gradient(135deg, #b22234 0%, #0b3d2e 100%);
+    border-color: #ffd700;
+}
+
 .lose-content {
     background: linear-gradient(135deg, #ff99aa 0%, #d97091 100%);
 }
@@ -459,6 +570,17 @@ body.dark-theme .game-container.game-over .cell.mine {
     height: 100%;
     pointer-events: none;
     z-index: 999;
+}
+
+/* ❄️ Canvas для снега (выше конфетти, но не мешает кликам) */
+#snow-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1500;
 }
 
 /* Модальные окна */
@@ -560,6 +682,13 @@ body.dark-theme .game-container.game-over .cell.mine {
     transition: color 0.3s ease;
 }
 
+.setting-hint {
+    font-size: 16px;
+    color: var(--modal-text);
+    margin-bottom: 10px;
+    opacity: 0.8;
+}
+
 .setting-options {
     display: flex;
     flex-direction: column;
@@ -591,6 +720,43 @@ body.dark-theme .game-container.game-over .cell.mine {
 
 .radio-label span {
     font-size: 20px;
+}
+
+/* 🖼️ Загрузка файла */
+.file-input {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    background-color: var(--stat-bg);
+    color: var(--modal-text);
+    border: 2px dashed var(--modal-title);
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.file-input::file-selector-button {
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    padding: 6px 14px;
+    margin-right: 12px;
+    background-color: var(--btn-bg);
+    color: var(--btn-text);
+    border: 2px solid var(--cell-border-dark);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.bg-preview {
+    display: block;
+    max-height: 120px;
+    max-width: 100%;
+    margin: 0 auto 10px;
+    border-radius: 8px;
+    border: 2px solid var(--modal-title);
+    object-fit: cover;
 }
 
 .clear-save-btn {
@@ -631,7 +797,7 @@ body.dark-theme .game-container.game-over .cell.mine {
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 12px;
 }
-с
+
 .stat-item {
     background-color: var(--stat-bg);
     padding: 12px;
@@ -720,6 +886,10 @@ body.dark-theme .game-container.game-over .cell.mine {
     transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     pointer-events: none;
     border: 2px solid #fff;
+}
+
+body.xmas .achievement-toast {
+    background: linear-gradient(135deg, #b22234 0%, #ffd700 100%);
 }
 
 .achievement-toast.show {

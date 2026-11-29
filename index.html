@@ -22,19 +22,18 @@
             </button>
             <div class="counter timer" id="timer">000</div>
         </header>
-        
+
         <div class="grid" id="grid"></div>
-        
-        <!-- Кнопки справа от поля (абсолютное позиционирование) -->
+
+        <!-- Кнопки справа от поля -->
         <button class="stats-btn" id="stats-btn" aria-label="Статистика">📊</button>
         <button class="settings-btn" id="settings-btn" aria-label="Настройки">⚙️</button>
-        
-        <!-- Отображение рекорда -->
+        <button class="xmas-btn" id="xmas-btn" aria-label="Новогодний вайб" title="Новогодний вайб">🎄</button>
+
         <div class="record-display" id="record-display">
             🏆 Рекорд: <span id="record-time">---</span>
         </div>
 
-        <!-- Кнопка продолжить сохранённую игру -->
         <button class="continue-btn" id="continue-btn" style="display: none;">
             ▶️ Продолжить сохранённую игру
         </button>
@@ -60,7 +59,7 @@
     <div class="modal" id="settings-modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2>️ Настройки</h2>
+                <h2>⚙️ Настройки</h2>
                 <button class="modal-close" id="settings-close">&times;</button>
             </div>
             <div class="modal-body">
@@ -77,7 +76,7 @@
                         </label>
                     </div>
                 </div>
-                
+
                 <div class="setting-group">
                     <label class="setting-label">Тема оформления:</label>
                     <div class="setting-options">
@@ -118,6 +117,15 @@
                             <span>Выключено</span>
                         </label>
                     </div>
+                </div>
+
+                <!-- ФОН ПОЛЯ -->
+                <div class="setting-group">
+                    <label class="setting-label">🖼️ Картинка на фон поля:</label>
+                    <p class="setting-hint">Открывай ячейки, чтобы увидеть картинку целиком!</p>
+                    <input type="file" id="bg-input" accept="image/*" class="file-input">
+                    <img id="bg-preview" class="bg-preview" alt="Превью фона" style="display: none;">
+                    <button class="clear-save-btn" id="clear-bg-btn">🔄 Сбросить фон до стандарта</button>
                 </div>
 
                 <button class="clear-save-btn" id="clear-stats-btn">🗑️ Очистить статистику</button>
@@ -192,6 +200,8 @@
 
     <!-- Canvas для конфетти -->
     <canvas id="confetti-canvas"></canvas>
+    <!-- Canvas для снега -->
+    <canvas id="snow-canvas"></canvas>
 
     <script src="app.js"></script>
 </body>

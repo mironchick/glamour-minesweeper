@@ -1,5 +1,5 @@
 // =========================================
-// Glamour Minesweeper  - Логика (TypeScript)
+// Glamour Minesweeper 🍓 - Логика (TypeScript)
 // =========================================
 
 const MODES = {
@@ -10,10 +10,10 @@ const MODES = {
 const ACHIEVEMENTS: AchievementDef[] = [
     { id: 'first_win', name: 'Первая победа', desc: 'Выиграй первую игру', icon: '🎉' },
     { id: 'win_60', name: 'Быстрый гламур', desc: 'Победа за 60 секунд', icon: '⚡' },
-    { id: 'win_45', name: 'Скоростной', desc: 'Победа за 45 секунд', icon: '⚡' },
-    { id: 'win_30', name: 'Молниеносный', desc: 'Победа за 30 секунд', icon: '⚡' },
-    { id: 'streak_5', name: 'Серия побед', desc: '5 побед подряд', icon: '🎉' },
-    { id: 'streak_10', name: 'Неудержимый', desc: '10 побед подряд', icon: '🎉' },
+    { id: 'win_45', name: 'Молниеносный', desc: 'Победа за 45 секунд', icon: '🌩️' },
+    { id: 'win_30', name: 'Скоростной', desc: 'Победа за 30 секунд', icon: '💨' },
+    { id: 'streak_5', name: 'Серия побед', desc: '5 побед подряд', icon: '🔥' },
+    { id: 'streak_10', name: 'Неудержимая', desc: '10 побед подряд', icon: '💎' },
     { id: 'basic_complete', name: 'Базовый гламур', desc: 'Первая победа на базовом режиме', icon: '🍓' },
     { id: 'luxury_complete', name: 'Люксовый гламур', desc: 'Первая победа на люксовом режиме', icon: '💎' }
 ];
@@ -38,6 +38,16 @@ let autoOpenMode: AutoOpenMode = loadAutoOpenSetting();
 let currentTheme: Theme = loadThemeSetting();
 let shakeMode: ShakeMode = loadShakeSetting();
 let autosaveMode: AutosaveMode = loadAutosaveSetting();
+let xmasMode: boolean = loadXmasSetting();
+const FACES = {
+    normal: { idle: '🙂', pressed: '😮', win: '😎', lose: '😵' },
+    xmas:   { idle: '🎅', pressed: '🥶', win: '🥳', lose: '😵‍💫' }
+};
+let lastResult: 'win' | 'lose' | null = null;
+
+function getFace(state: 'idle' | 'pressed' | 'win' | 'lose'): string {
+    return FACES[xmasMode ? 'xmas' : 'normal'][state];
+}
 
 interface GameStats {
     totalGames: number;
@@ -65,6 +75,7 @@ const resetIcon = resetBtn.querySelector('.reset-icon') as HTMLSpanElement;
 const diffButtons = document.querySelectorAll('.diff-btn') as NodeListOf<HTMLButtonElement>;
 const settingsBtn = document.getElementById('settings-btn') as HTMLButtonElement;
 const statsBtn = document.getElementById('stats-btn') as HTMLButtonElement;
+const xmasBtn = document.getElementById('xmas-btn') as HTMLButtonElement;
 const settingsModal = document.getElementById('settings-modal') as HTMLDivElement;
 const statsModal = document.getElementById('stats-modal') as HTMLDivElement;
 const settingsClose = document.getElementById('settings-close') as HTMLButtonElement;
@@ -78,13 +89,22 @@ const continueBtn = document.getElementById('continue-btn') as HTMLButtonElement
 const recordTime = document.getElementById('record-time') as HTMLSpanElement;
 const achievementToast = document.getElementById('achievement-toast') as HTMLDivElement;
 const toastAchievementName = document.getElementById('toast-achievement-name') as HTMLDivElement;
+const bgInput = document.getElementById('bg-input') as HTMLInputElement;
+const bgPreview = document.getElementById('bg-preview') as HTMLImageElement;
+const clearBgBtn = document.getElementById('clear-bg-btn') as HTMLButtonElement;
 
 const confettiCanvas = document.getElementById('confetti-canvas') as HTMLCanvasElement;
 const confettiCtx = confettiCanvas.getContext('2d')!;
 let confettiAnimationId: number | null = null;
 let confettiPieces: ConfettiPiece[] = [];
 
+const snowCanvas = document.getElementById('snow-canvas') as HTMLCanvasElement;
+const snowCtx = snowCanvas.getContext('2d')!;
+let snowAnimationId: number | null = null;
+let snowPieces: SnowPiece[] = [];
+
 const CONFETTI_COLORS = ['#ff69b4', '#ffb6c1', '#ff1493', '#ffc0cb', '#ffe4ec', '#fff'];
+const XMAS_CONFETTI_COLORS = ['#ffffff', '#e0f7fa', '#ffd700', '#ff6b6b', '#a8e6cf', '#dfe9f3'];
 
 interface Cell {
     row: number;
@@ -106,6 +126,17 @@ interface ConfettiPiece {
     speedX: number;
     rotation: number;
     rotationSpeed: number;
+}
+
+interface SnowPiece {
+    x: number;
+    y: number;
+    radius: number;
+    speedY: number;
+    speedX: number;
+    opacity: number;
+    wobble: number;
+    wobbleSpeed: number;
 }
 
 // =========================================
@@ -148,6 +179,14 @@ function saveAutosaveSetting(mode: AutosaveMode): void {
     localStorage.setItem('glamour-minesweeper-autosave', mode);
 }
 
+function loadXmasSetting(): boolean {
+    return localStorage.getItem('glamour-minesweeper-xmas') === 'on';
+}
+
+function saveXmasSetting(on: boolean): void {
+    localStorage.setItem('glamour-minesweeper-xmas', on ? 'on' : 'off');
+}
+
 function applyTheme(theme: Theme): void {
     if (theme === 'dark') {
         document.body.classList.add('dark-theme');
@@ -164,6 +203,153 @@ function triggerShake(): void {
     void container.offsetWidth;
     container.classList.add('shake');
     setTimeout(() => container.classList.remove('shake'), 500);
+}
+
+// =========================================
+// 🎄 Новогодний вайб
+// =========================================
+
+function applyXmas(): void {
+    if (xmasMode) {
+        document.body.classList.add('xmas');
+        xmasBtn.classList.add('active');
+        startSnow();
+    } else {
+        document.body.classList.remove('xmas');
+        xmasBtn.classList.remove('active');
+        stopSnow();
+    }
+
+    // Обновляем смайлик под новый вайб
+    if (gameOver && lastResult) {
+        resetIcon.textContent = getFace(lastResult);
+    } else {
+        resetIcon.textContent = getFace('idle');
+    }
+}
+
+function setupSnowCanvas(): void {
+    snowCanvas.width = window.innerWidth;
+    snowCanvas.height = window.innerHeight;
+}
+
+function createSnow(): void {
+    snowPieces = [];
+    const count = Math.min(160, Math.floor(snowCanvas.width / 8));
+    for (let i = 0; i < count; i++) {
+        snowPieces.push({
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height,
+            radius: Math.random() * 2.5 + 1,
+            speedY: Math.random() * 1.2 + 0.4,
+            speedX: Math.random() * 0.6 - 0.3,
+            opacity: Math.random() * 0.6 + 0.3,
+            wobble: Math.random() * Math.PI * 2,
+            wobbleSpeed: Math.random() * 0.03 + 0.01
+        });
+    }
+}
+
+function animateSnow(): void {
+    snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+
+    snowPieces.forEach(p => {
+        p.wobble += p.wobbleSpeed;
+        p.y += p.speedY;
+        p.x += p.speedX + Math.sin(p.wobble) * 0.5;
+
+        if (p.y > snowCanvas.height + 5) {
+            p.y = -5;
+            p.x = Math.random() * snowCanvas.width;
+        }
+        if (p.x > snowCanvas.width + 5) p.x = -5;
+        if (p.x < -5) p.x = snowCanvas.width + 5;
+
+        snowCtx.beginPath();
+        snowCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(255, 255, 255, ${p.opacity})`;
+        snowCtx.fill();
+    });
+
+    snowAnimationId = requestAnimationFrame(animateSnow);
+}
+
+function startSnow(): void {
+    if (snowAnimationId) return;
+    setupSnowCanvas();
+    createSnow();
+    animateSnow();
+}
+
+function stopSnow(): void {
+    if (snowAnimationId) {
+        cancelAnimationFrame(snowAnimationId);
+        snowAnimationId = null;
+    }
+    snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+    snowPieces = [];
+}
+
+// =========================================
+// 🖼️ Кастомный фон поля
+// =========================================
+
+const BG_KEY = 'glamour-minesweeper-bg';
+
+function loadBackground(): string | null {
+    return localStorage.getItem(BG_KEY);
+}
+
+function applyBackground(): void {
+    const dataUrl = loadBackground();
+    if (dataUrl) {
+        gridElement.style.backgroundImage = `url(${dataUrl})`;
+        gridElement.classList.add('has-bg');
+        bgPreview.src = dataUrl;
+        bgPreview.style.display = 'block';
+    } else {
+        gridElement.style.backgroundImage = '';
+        gridElement.classList.remove('has-bg');
+        bgPreview.style.display = 'none';
+    }
+}
+
+function clearBackground(): void {
+    localStorage.removeItem(BG_KEY);
+    applyBackground();
+}
+
+function handleBackgroundUpload(file: File): void {
+    const reader = new FileReader();
+    reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+            // Сжимаем до разумного размера, чтобы влезло в localStorage
+            const maxDim = 1280;
+            let w = img.width;
+            let h = img.height;
+            if (Math.max(w, h) > maxDim) {
+                const scale = maxDim / Math.max(w, h);
+                w = Math.round(w * scale);
+                h = Math.round(h * scale);
+            }
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d')!;
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = c.toDataURL('image/jpeg', 0.82);
+
+            try {
+                localStorage.setItem(BG_KEY, dataUrl);
+                applyBackground();
+            } catch {
+                alert('Картинка слишком большая для сохранения. Попробуй файл поменьше или с меньшим разрешением.');
+            }
+        };
+        img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
 }
 
 // =========================================
@@ -357,6 +543,39 @@ function clearSave(): void {
     continueBtn.style.display = 'none';
 }
 
+function bindCellEvents(cell: Cell): void {
+    cell.element.addEventListener('click', () => handleLeftClick(cell));
+    cell.element.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        handleRightClick(cell);
+    });
+    if (autoOpenMode === 'double') {
+        cell.element.addEventListener('dblclick', () => handleDoubleClick(cell));
+    }
+    cell.element.addEventListener('mousedown', () => {
+        if (!gameOver && !cell.isRevealed && !cell.isFlagged) {
+            resetIcon.textContent = getFace('pressed');
+        }
+    });
+    cell.element.addEventListener('mouseup', () => {
+        if (!gameOver) resetIcon.textContent = getFace('idle');
+    });
+}
+
+function paintCell(cell: Cell): void {
+    cell.element.classList.add('cell');
+    if (cell.isRevealed) {
+        cell.element.classList.add('revealed');
+        if (cell.neighborMines > 0) {
+            cell.element.textContent = cell.neighborMines.toString();
+            cell.element.dataset.number = cell.neighborMines.toString();
+        }
+    }
+    if (cell.isFlagged) {
+        cell.element.classList.add('flagged');
+    }
+}
+
 function restoreGameState(state: SaveState): void {
     currentMode = state.mode;
     ROWS = MODES[currentMode].rows;
@@ -392,34 +611,8 @@ function restoreGameState(state: SaveState): void {
                 element: document.createElement('div')
             };
 
-            cell.element.classList.add('cell');
-            if (cell.isRevealed) {
-                cell.element.classList.add('revealed');
-                if (cell.neighborMines > 0) {
-                    cell.element.textContent = cell.neighborMines.toString();
-                    cell.element.dataset.number = cell.neighborMines.toString();
-                }
-            }
-            if (cell.isFlagged) {
-                cell.element.classList.add('flagged');
-            }
-
-            cell.element.addEventListener('click', () => handleLeftClick(cell));
-            cell.element.addEventListener('contextmenu', (e) => {
-                e.preventDefault();
-                handleRightClick(cell);
-            });
-            if (autoOpenMode === 'double') {
-                cell.element.addEventListener('dblclick', () => handleDoubleClick(cell));
-            }
-            cell.element.addEventListener('mousedown', () => {
-                if (!gameOver && !cell.isRevealed && !cell.isFlagged) {
-                    resetIcon.textContent = '😮';
-                }
-            });
-            cell.element.addEventListener('mouseup', () => {
-                if (!gameOver) resetIcon.textContent = '🙂';
-            });
+            paintCell(cell);
+            bindCellEvents(cell);
 
             gridElement.appendChild(cell.element);
             row.push(cell);
@@ -431,6 +624,7 @@ function restoreGameState(state: SaveState): void {
     timerElement.textContent = formatNumber(timer);
     updateRecordDisplay();
     applyTheme(currentTheme);
+    applyBackground();
 
     if (gameOver) {
         if (timerInterval) clearInterval(timerInterval);
@@ -475,11 +669,13 @@ function initGame(clearSaveFlag = true): void {
     gridElement.innerHTML = '';
     mineCounterElement.textContent = formatNumber(MINES_COUNT);
     timerElement.textContent = '000';
-    resetIcon.textContent = '🙂';
+    resetIcon.textContent = getFace('idle');
     document.querySelector('.game-container')?.classList.remove('game-over', 'game-won', 'shake');
 
     updateRecordDisplay();
     applyTheme(currentTheme);
+    applyXmas();
+    applyBackground();
 
     if (clearSaveFlag) {
         clearSave();
@@ -502,22 +698,7 @@ function initGame(clearSaveFlag = true): void {
             cell.element.dataset.row = r.toString();
             cell.element.dataset.col = c.toString();
 
-            cell.element.addEventListener('click', () => handleLeftClick(cell));
-            cell.element.addEventListener('contextmenu', (e) => {
-                e.preventDefault();
-                handleRightClick(cell);
-            });
-            if (autoOpenMode === 'double') {
-                cell.element.addEventListener('dblclick', () => handleDoubleClick(cell));
-            }
-            cell.element.addEventListener('mousedown', () => {
-                if (!gameOver && !cell.isRevealed && !cell.isFlagged) {
-                    resetIcon.textContent = '😮';
-                }
-            });
-            cell.element.addEventListener('mouseup', () => {
-                if (!gameOver) resetIcon.textContent = '🙂';
-            });
+            bindCellEvents(cell);
 
             gridElement.appendChild(cell.element);
             row.push(cell);
@@ -695,13 +876,14 @@ function setupConfettiCanvas(): void {
 
 function createConfetti(): void {
     confettiPieces = [];
+    const colors = xmasMode ? XMAS_CONFETTI_COLORS : CONFETTI_COLORS;
     for (let i = 0; i < 150; i++) {
         confettiPieces.push({
             x: Math.random() * confettiCanvas.width,
             y: Math.random() * confettiCanvas.height - confettiCanvas.height,
             width: Math.random() * 10 + 5,
             height: Math.random() * 6 + 3,
-            color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+            color: colors[Math.floor(Math.random() * colors.length)],
             speedY: Math.random() * 3 + 2,
             speedX: Math.random() * 2 - 1,
             rotation: Math.random() * 360,
@@ -785,7 +967,9 @@ function triggerGameOver(isWin: boolean): void {
         saveRecord(timer);
         saveStats();
 
-        resetIcon.textContent = '😎';
+        lastResult = 'win'; // ← ДОБАВЛЕНО
+
+        resetIcon.textContent = getFace('win');
         container?.classList.add('game-won');
         board.flat().forEach(cell => {
             if (cell.isMine && !cell.isFlagged) {
@@ -798,7 +982,9 @@ function triggerGameOver(isWin: boolean): void {
 
         showOverlay('win');
     } else {
-        resetIcon.textContent = '😵';
+        lastResult = 'lose'; // ← ДОБАВЛЕНО
+
+        resetIcon.textContent = getFace('lose');
         container?.classList.add('game-over');
         triggerShake();
         board.flat().forEach(cell => {
@@ -880,6 +1066,13 @@ statsModal.addEventListener('click', (e) => {
     if (e.target === statsModal) statsModal.classList.remove('show');
 });
 
+// 🎄 Переключение новогоднего вайба
+xmasBtn.addEventListener('click', () => {
+    xmasMode = !xmasMode;
+    saveXmasSetting(xmasMode);
+    applyXmas();
+});
+
 autoOpenRadios.forEach(radio => {
     radio.addEventListener('change', (e) => {
         const target = e.target as HTMLInputElement;
@@ -917,6 +1110,20 @@ autosaveRadios.forEach(radio => {
     });
 });
 
+// 🖼️ Загрузка и сброс фона
+bgInput.addEventListener('change', (e) => {
+    const target = e.target as HTMLInputElement;
+    const file = target.files?.[0];
+    if (file) {
+        handleBackgroundUpload(file);
+    }
+});
+
+clearBgBtn.addEventListener('click', () => {
+    clearBackground();
+    bgInput.value = '';
+});
+
 clearStatsBtn.addEventListener('click', () => {
     if (confirm('Точно очистить всю статистику и достижения? Это действие нельзя отменить.')) {
         stats = {
@@ -944,6 +1151,10 @@ resetBtn.addEventListener('click', () => initGame(true));
 
 window.addEventListener('resize', () => {
     if (confettiAnimationId) setupConfettiCanvas();
+    if (snowAnimationId) {
+        setupSnowCanvas();
+        createSnow();
+    }
 });
 
 // =========================================
@@ -951,6 +1162,7 @@ window.addEventListener('resize', () => {
 // =========================================
 
 applyTheme(currentTheme);
+applyXmas();
 checkContinueButton();
 
 const savedState = loadGameState();
