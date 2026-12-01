@@ -1,4 +1,18 @@
 /* =========================================
+   🐍 Анимируемый угол для змейки
+   ========================================= */
+
+@property --snake-angle {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
+}
+
+@keyframes snake-rotate {
+    to { --snake-angle: 360deg; }
+}
+
+/* =========================================
    CSS Переменные для тем
    ========================================= */
 
@@ -34,7 +48,9 @@
     --stat-bg: rgba(255, 255, 255, 0.3);
     --achievement-locked: rgba(0, 0, 0, 0.2);
     --achievement-unlocked: rgba(255, 255, 255, 0.5);
-    --revealed-alpha: 1;
+    --scroll-track: rgba(217, 112, 145, 0.15);
+    --scroll-thumb: #d97091;
+    --scroll-thumb-hover: #ff1493;
 }
 
 body.dark-theme {
@@ -69,16 +85,19 @@ body.dark-theme {
     --stat-bg: rgba(255, 255, 255, 0.08);
     --achievement-locked: rgba(0, 0, 0, 0.4);
     --achievement-unlocked: rgba(255, 20, 147, 0.3);
+    --scroll-track: rgba(107, 58, 95, 0.25);
+    --scroll-thumb: #6b3a5f;
+    --scroll-thumb-hover: #ff69b4;
 }
 
-/* 🎄 НОВОГОДНЯЯ ТЕМА (переопределяет и светлую, и тёмную) */
+/* 🎄 НОВОГОДНЯЯ ТЕМА */
 body.xmas {
-    --bg-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath d='M30 8v44M8 30h44M14 14l32 32M46 14l-32 32' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='2.5'/%3E%3C/svg%3E");
+    --bg-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath fill='%23ffffff' fill-opacity='0.07' d='M30 45l-2.5-2.5C18 34 12 28 12 22c0-4 3-7 7-7 2.5 0 5 1.5 6.5 3.5L30 23l4.5-4.5C36 16.5 38.5 15 41 15c4 0 7 3 7 7 0 6-6 12-15.5 20.5L30 45z'/%3E%3C/svg%3E");
     --bg-gradient: linear-gradient(135deg, #0b3d2e 0%, #14070f 100%);
-    --container-bg: #6b1d28;          /* тёмный приглушённый бордовый */
-    --container-border-light: #8a3a45; /* мягкий светлый бордюр */
-    --container-border-dark: #3d1018;  /* тёмный бордюр */
-    --header-bg: #5a1822;              /* приглушённая шапка */
+    --container-bg: #6b1d28;
+    --container-border-light: #8a3a45;
+    --container-border-dark: #3d1018;
+    --header-bg: #5a1822;
     --cell-bg: #1e5631;
     --cell-bg-hover: #2a6b40;
     --cell-bg-active: #357a4b;
@@ -94,7 +113,7 @@ body.xmas {
     --btn-text-active: #0b3d2e;
     --record-color: #ffd700;
     --record-color-bold: #ffffff;
-    --modal-bg: linear-gradient(135deg, #b22234 0%, #0b3d2e 100%);
+    --modal-bg: linear-gradient(135deg, #6b1d28 0%, #0b3d2e 100%);
     --modal-border: #ffd700;
     --modal-title: #ffd700;
     --modal-text: #e8f5e9;
@@ -104,6 +123,9 @@ body.xmas {
     --stat-bg: rgba(255, 255, 255, 0.08);
     --achievement-locked: rgba(0, 0, 0, 0.4);
     --achievement-unlocked: rgba(255, 215, 0, 0.25);
+    --scroll-track: rgba(61, 16, 24, 0.35);
+    --scroll-thumb: #8a3a45;
+    --scroll-thumb-hover: #ffd700;
 }
 
 * {
@@ -126,6 +148,33 @@ body {
     overflow-x: auto;
     padding: 20px;
     transition: background 0.3s ease;
+}
+
+/* Скроллбары в стиле темы */
+body::-webkit-scrollbar,
+.modal-content::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+body::-webkit-scrollbar-track,
+.modal-content::-webkit-scrollbar-track {
+    background: var(--scroll-track);
+    border-radius: 8px;
+}
+
+body::-webkit-scrollbar-thumb,
+.modal-content::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+
+body::-webkit-scrollbar-thumb:hover,
+.modal-content::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+    background-clip: padding-box;
 }
 
 /* Основной контейнер игры */
@@ -260,14 +309,10 @@ body.xmas .counter {
     cursor: default;
 }
 
-/* 🖼️ Когда есть кастомный фон — открытые ячейки полупрозрачные, картинка просвечивает */
+/* 🖼️ Кастомный фон: открытые ячейки прозрачные, цифры без свечения */
 .grid.has-bg .cell.revealed {
     background-color: transparent;
     border-color: rgba(255, 255, 255, 0.15);
-}
-
-.grid.has-bg .cell.revealed[data-number] {
-    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px rgba(0,0,0,0.6);
 }
 
 .grid.has-bg .cell.mine {
@@ -312,7 +357,7 @@ body.dark-theme .cell.revealed[data-number="6"] { color: #40e0d0; }
 body.dark-theme .cell.revealed[data-number="7"] { color: #f0f0f0; }
 body.dark-theme .cell.revealed[data-number="8"] { color: #c0c0c0; }
 
-/* Цвета цифр - новогодняя тема (яркая гирлянда) */
+/* Цвета цифр - новогодняя тема (чистые, без свечения) */
 body.xmas .cell.revealed[data-number="1"] { color: #87ceeb; }
 body.xmas .cell.revealed[data-number="2"] { color: #ffd700; }
 body.xmas .cell.revealed[data-number="3"] { color: #ff5252; }
@@ -541,7 +586,7 @@ body.xmas .game-container.game-over .cell.mine {
 }
 
 body.xmas .win-content {
-    background: linear-gradient(135deg, #b22234 0%, #0b3d2e 100%);
+    background: linear-gradient(135deg, #6b1d28 0%, #0b3d2e 100%);
     border-color: #ffd700;
 }
 
@@ -572,7 +617,7 @@ body.xmas .win-content {
     z-index: 999;
 }
 
-/* ❄️ Canvas для снега (выше конфетти, но не мешает кликам) */
+/* ❄️ Canvas для снега */
 #snow-canvas {
     position: fixed;
     top: 0;
@@ -889,7 +934,7 @@ body.xmas .win-content {
 }
 
 body.xmas .achievement-toast {
-    background: linear-gradient(135deg, #b22234 0%, #ffd700 100%);
+    background: linear-gradient(135deg, #6b1d28 0%, #ffd700 100%);
 }
 
 .achievement-toast.show {
@@ -910,4 +955,61 @@ body.xmas .achievement-toast {
     font-family: 'VT323', monospace;
     font-size: 24px;
     font-weight: bold;
+}
+
+/* =========================================
+   🐍 ЗМЕЙКА ПО КОНТУРУ — своя для каждой темы
+   ========================================= */
+
+/* 🌸 Светлая тема: насыщенная малиновая, читается на розовом */
+.game-container.snake-active::before {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    border-radius: 9px;
+    background: conic-gradient(
+        from var(--snake-angle),
+        transparent 0deg,
+        rgba(255, 20, 147, 0.25) 16deg,
+        rgba(255, 20, 147, 0.85) 26deg,
+        #ff1493 32deg,
+        rgba(255, 20, 147, 0.85) 38deg,
+        rgba(255, 20, 147, 0.25) 48deg,
+        transparent 66deg
+    );
+    filter: drop-shadow(0 0 6px rgba(255, 20, 147, 0.75));
+    z-index: -1;
+    animation: snake-rotate 6s linear infinite;
+    pointer-events: none;
+}
+
+/* 🌙 Тёмная тема: гламурная розовая с горячим светлым ядром */
+body.dark-theme .game-container.snake-active::before {
+    background: conic-gradient(
+        from var(--snake-angle),
+        transparent 0deg,
+        rgba(255, 105, 180, 0.25) 14deg,
+        rgba(255, 105, 180, 0.8) 24deg,
+        #ffd1ec 30deg,
+        #ff69b4 33deg,
+        rgba(255, 105, 180, 0.8) 38deg,
+        rgba(255, 105, 180, 0.25) 48deg,
+        transparent 68deg
+    );
+    filter: drop-shadow(0 0 7px rgba(255, 105, 180, 0.8));
+}
+
+/* 🎄 Новогодняя тема: золото со снежным ядром и длинным хвостом */
+body.xmas .game-container.snake-active::before {
+    background: conic-gradient(
+        from var(--snake-angle),
+        transparent 0deg,
+        rgba(255, 255, 255, 0.25) 12deg,
+        rgba(255, 255, 255, 0.85) 22deg,
+        #ffd700 30deg,
+        rgba(255, 255, 255, 0.85) 38deg,
+        rgba(255, 255, 255, 0.25) 50deg,
+        transparent 74deg
+    );
+    filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.8));
 }

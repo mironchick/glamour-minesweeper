@@ -25,6 +25,8 @@ let currentTheme = loadThemeSetting();
 let shakeMode = loadShakeSetting();
 let autosaveMode = loadAutosaveSetting();
 let xmasMode = loadXmasSetting();
+let snakeMode = loadSnakeSetting();
+// Новогодние смайлики
 const FACES = {
     normal: { idle: '🙂', pressed: '😮', win: '😎', lose: '😵' },
     xmas: { idle: '🎅', pressed: '🥶', win: '🥳', lose: '😵‍💫' }
@@ -58,6 +60,7 @@ const autoOpenRadios = document.querySelectorAll('input[name="auto-open"]');
 const themeRadios = document.querySelectorAll('input[name="theme"]');
 const shakeRadios = document.querySelectorAll('input[name="shake"]');
 const autosaveRadios = document.querySelectorAll('input[name="autosave"]');
+const snakeRadios = document.querySelectorAll('input[name="snake"]');
 const clearStatsBtn = document.getElementById('clear-stats-btn');
 const continueBtn = document.getElementById('continue-btn');
 const recordTime = document.getElementById('record-time');
@@ -113,6 +116,12 @@ function loadXmasSetting() {
 function saveXmasSetting(on) {
     localStorage.setItem('glamour-minesweeper-xmas', on ? 'on' : 'off');
 }
+function loadSnakeSetting() {
+    return localStorage.getItem('glamour-minesweeper-snake') === 'on';
+}
+function saveSnakeSetting(on) {
+    localStorage.setItem('glamour-minesweeper-snake', on ? 'on' : 'off');
+}
 function applyTheme(theme) {
     if (theme === 'dark') {
         document.body.classList.add('dark-theme');
@@ -131,6 +140,18 @@ function triggerShake() {
     void container.offsetWidth;
     container.classList.add('shake');
     setTimeout(() => container.classList.remove('shake'), 500);
+}
+// 🐍 Змейка по контуру
+function applySnake() {
+    const container = document.querySelector('.game-container');
+    if (!container)
+        return;
+    if (snakeMode) {
+        container.classList.add('snake-active');
+    }
+    else {
+        container.classList.remove('snake-active');
+    }
 }
 // =========================================
 // 🎄 Новогодний вайб
@@ -240,7 +261,6 @@ function handleBackgroundUpload(file) {
     reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-            // Сжимаем до разумного размера, чтобы влезло в localStorage
             const maxDim = 1280;
             let w = img.width;
             let h = img.height;
@@ -260,7 +280,7 @@ function handleBackgroundUpload(file) {
                 applyBackground();
             }
             catch {
-                alert('Картинка слишком большая для сохранения. Попробуй файл поменьше или с меньшим разрешением.');
+                alert('Картинка слишком большая для сохранения. Попробуй файл поменьше.');
             }
         };
         img.src = reader.result;
@@ -441,19 +461,6 @@ function bindCellEvents(cell) {
             resetIcon.textContent = getFace('idle');
     });
 }
-function paintCell(cell) {
-    cell.element.classList.add('cell');
-    if (cell.isRevealed) {
-        cell.element.classList.add('revealed');
-        if (cell.neighborMines > 0) {
-            cell.element.textContent = cell.neighborMines.toString();
-            cell.element.dataset.number = cell.neighborMines.toString();
-        }
-    }
-    if (cell.isFlagged) {
-        cell.element.classList.add('flagged');
-    }
-}
 function restoreGameState(state) {
     currentMode = state.mode;
     ROWS = MODES[currentMode].rows;
@@ -486,7 +493,17 @@ function restoreGameState(state) {
                 neighborMines: cellData.neighborMines,
                 element: document.createElement('div')
             };
-            paintCell(cell);
+            cell.element.classList.add('cell');
+            if (cell.isRevealed) {
+                cell.element.classList.add('revealed');
+                if (cell.neighborMines > 0) {
+                    cell.element.textContent = cell.neighborMines.toString();
+                    cell.element.dataset.number = cell.neighborMines.toString();
+                }
+            }
+            if (cell.isFlagged) {
+                cell.element.classList.add('flagged');
+            }
             bindCellEvents(cell);
             gridElement.appendChild(cell.element);
             row.push(cell);
@@ -497,6 +514,8 @@ function restoreGameState(state) {
     timerElement.textContent = formatNumber(timer);
     updateRecordDisplay();
     applyTheme(currentTheme);
+    applyXmas();
+    applySnake();
     applyBackground();
     if (gameOver) {
         if (timerInterval)
@@ -527,6 +546,7 @@ function initGame(clearSaveFlag = true) {
     flagsPlaced = 0;
     timer = 0;
     gameStarted = false;
+    lastResult = null;
     if (timerInterval)
         clearInterval(timerInterval);
     timerInterval = null;
@@ -543,6 +563,7 @@ function initGame(clearSaveFlag = true) {
     updateRecordDisplay();
     applyTheme(currentTheme);
     applyXmas();
+    applySnake();
     applyBackground();
     if (clearSaveFlag) {
         clearSave();
@@ -798,7 +819,7 @@ function triggerGameOver(isWin) {
         }
         saveRecord(timer);
         saveStats();
-        lastResult = 'win'; // ← ДОБАВЛЕНО
+        lastResult = 'win';
         resetIcon.textContent = getFace('win');
         container?.classList.add('game-won');
         board.flat().forEach(cell => {
@@ -811,7 +832,7 @@ function triggerGameOver(isWin) {
         showOverlay('win');
     }
     else {
-        lastResult = 'lose'; // ← ДОБАВЛЕНО
+        lastResult = 'lose';
         resetIcon.textContent = getFace('lose');
         container?.classList.add('game-over');
         triggerShake();
@@ -869,6 +890,9 @@ settingsBtn.addEventListener('click', () => {
     const currentAutosaveRadio = document.querySelector(`input[name="autosave"][value="${autosaveMode}"]`);
     if (currentAutosaveRadio)
         currentAutosaveRadio.checked = true;
+    const currentSnakeRadio = document.querySelector(`input[name="snake"][value="${snakeMode ? 'on' : 'off'}"]`);
+    if (currentSnakeRadio)
+        currentSnakeRadio.checked = true;
 });
 settingsClose.addEventListener('click', () => {
     settingsModal.classList.remove('show');
@@ -888,11 +912,18 @@ statsModal.addEventListener('click', (e) => {
     if (e.target === statsModal)
         statsModal.classList.remove('show');
 });
-// 🎄 Переключение новогоднего вайба
 xmasBtn.addEventListener('click', () => {
     xmasMode = !xmasMode;
     saveXmasSetting(xmasMode);
     applyXmas();
+});
+snakeRadios.forEach(radio => {
+    radio.addEventListener('change', (e) => {
+        const target = e.target;
+        snakeMode = target.value === 'on';
+        saveSnakeSetting(snakeMode);
+        applySnake();
+    });
 });
 autoOpenRadios.forEach(radio => {
     radio.addEventListener('change', (e) => {
@@ -927,7 +958,6 @@ autosaveRadios.forEach(radio => {
         }
     });
 });
-// 🖼️ Загрузка и сброс фона
 bgInput.addEventListener('change', (e) => {
     const target = e.target;
     const file = target.files?.[0];
@@ -974,6 +1004,7 @@ window.addEventListener('resize', () => {
 // =========================================
 applyTheme(currentTheme);
 applyXmas();
+applySnake();
 checkContinueButton();
 const savedState = loadGameState();
 if (savedState && savedState.gameStarted && !savedState.gameOver) {
